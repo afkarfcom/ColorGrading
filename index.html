@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Color Grading White Natural</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  :root { --bg:#f6f4ef; --card:#fff; --ink:#1f1d1a; --mute:#6f6a62; --line:#e3ded4; --acc:#8a4b2a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .sub { color: var(--mute); margin: 0 0 22px; }
+  .layout { display:grid; grid-template-columns: 330px 1fr; gap: 20px; align-items:start; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+  .panel { background: var(--card); border:1px solid var(--line); border-radius: 14px; padding: 18px; display:grid; gap:16px; position: sticky; top: 16px; }
+  @media (max-width: 860px) { .panel { position: static; } }
+  .drop { border: 2px dashed var(--line); border-radius: 12px; padding: 20px 12px; text-align:center; cursor:pointer; color:var(--mute); transition:.15s; display:block; font-size:14px; }
+  .drop.over, .drop:hover { border-color: var(--acc); color: var(--acc); }
+  .drop input { display:none; }
+  .chk { display:flex; gap:8px; align-items:flex-start; font-size:13.5px; line-height:1.4; }
+  .chk input { margin-top: 2px; }
+  .sl label { display:flex; justify-content:space-between; font-size: 13px; font-weight:600; margin-bottom: 4px; }
+  .sl label span { color: var(--mute); font-weight: 500; }
+  input[type=range] { width:100%; accent-color: var(--acc); }
+  .temp { background: linear-gradient(90deg,#9ec5ff,#fff,#ffcf8a); height:5px; border-radius:3px; }
+  .tint { background: linear-gradient(90deg,#9be39b,#fff,#f0a0e6); height:5px; border-radius:3px; }
+  select { width:100%; padding: 9px 10px; font-size: 14px; border:1px solid var(--line); border-radius: 8px; background:#fff; }
+  button { background: var(--acc); color:#fff; border:0; padding: 11px 16px; border-radius: 8px; font-size: 14.5px; font-weight:600; cursor:pointer; width:100%; }
+  button.ghost { background: transparent; color: var(--acc); border:1px solid var(--acc); }
+  button.small { padding: 6px 10px; font-size: 12.5px; width:auto; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .status { font-size: 13px; color: var(--mute); min-height: 18px; }
+  .note { font-size: 12.5px; color: var(--mute); line-height: 1.5; }
+  hr { border:0; border-top:1px solid var(--line); margin: 0; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+  .empty { border:1px dashed var(--line); border-radius: 14px; padding: 60px 20px; text-align:center; color: var(--mute); }
+  .item { background: var(--card); border:1px solid var(--line); border-radius: 12px; overflow:hidden; display:flex; flex-direction:column; }
+  .thumb { height: 220px; display:flex; align-items:center; justify-content:center; position:relative; user-select:none; cursor: pointer;
+           background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0/16px 16px; }
+  .thumb canvas { max-width:100%; max-height:100%; pointer-events:none; }
+  .thumb .badge { position:absolute; left:8px; top:8px; background:rgba(0,0,0,.65); color:#fff; font-size:11px; padding:3px 7px; border-radius:99px; }
+  .meta { padding: 10px 12px; font-size: 13px; display:grid; gap: 5px; }
+  .meta b { font-size: 13.5px; word-break: break-all; }
+  .size { font-size: 12.5px; color: #2f6b35; }
+  .tag { display:inline-block; font-size: 11px; padding: 2px 7px; border-radius: 99px; font-weight:600; }
+  .tag.g { background:#e6efe6; color:#2f6b35; } .tag.y { background:#fbf0d6; color:#8a6400; } .tag.n { background:#eceae6; color:#6f6a62; }
+  .links { display:flex; gap: 12px; align-items:center; }
+  .links a { color: var(--acc); font-weight: 600; text-decoration:none; cursor:pointer; }
+  .links .x { margin-left:auto; color: var(--mute); font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Color Grading: White Natural</h1>
+  <p class="sub">Netralkan foto yang kekuningan menjadi putih natural dan redam kayu yang terlalu oranye. Foto diproses di browser, tidak diunggah ke mana pun, dan resolusinya tetap penuh.</p>
+
+  <div class="layout">
+    <div class="panel">
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept="image/jpeg,image/png,image/webp" multiple>
+        <div><b>+ Tambah foto</b><br>klik atau seret banyak foto sekaligus (JPG/PNG/WebP)</div>
+      </label>
+
+      <label class="chk"><input type="checkbox" id="smart" checked> <span><b>Deteksi pintar</b>: kekuatan koreksi diatur otomatis sesuai ada tidaknya area putih yang jelas</span></label>
+
+      <div class="sl"><label>Kekuatan netral <span id="vStrength">100%</span></label><input type="range" id="strength" min="0" max="100" value="100"></div>
+      <div class="sl"><label>Kayu & rotan: kuning → cokelat jati <span id="vWood">60</span></label><input type="range" id="wood" min="0" max="100" value="60"></div>
+      <div class="sl"><label>Hidupkan (kontras & warna) <span id="vPop">30</span></label><input type="range" id="pop" min="0" max="100" value="30"></div>
+      <div class="sl"><label>Suhu (dingin · hangat) <span id="vTemp">0</span></label><input type="range" id="temp" min="-100" max="100" value="0"><div class="temp"></div></div>
+      <div class="sl"><label>Tint (hijau · magenta) <span id="vTint">0</span></label><input type="range" id="tint" min="-100" max="100" value="0"><div class="tint"></div></div>
+      <div class="sl"><label>Kecerahan putih <span id="vExpo">0</span></label><input type="range" id="expo" min="-50" max="50" value="0"></div>
+      <button class="ghost small" id="resetBtn" type="button">Reset slider</button>
+
+      <hr>
+      <div class="sl">
+        <label for="preset">Kompres</label>
+        <select id="preset">
+          <option value="none">Tanpa kompres (kualitas maksimal)</option>
+          <option value="balanced">Seimbang, tetap tajam (disarankan)</option>
+          <option value="web">Website / Shopify (2048 px)</option>
+          <option value="ig">Instagram (1440 px)</option>
+          <option value="small">Kecil, untuk WhatsApp / email (1600 px)</option>
+          <option value="custom">Kustom…</option>
+        </select>
+      </div>
+      <div id="compBox" style="display:grid;gap:12px">
+        <div class="sl">
+          <label for="fmt">Format</label>
+          <select id="fmt">
+            <option value="same">Sama dengan asli</option>
+            <option value="jpg">JPEG</option>
+            <option value="webp">WebP (lebih kecil, kualitas sama)</option>
+            <option value="png">PNG (lossless, file besar)</option>
+          </select>
+        </div>
+        <div class="sl"><label>Kualitas <span id="vQuality">100</span></label><input type="range" id="quality" min="60" max="100" value="100"></div>
+        <div class="sl">
+          <label for="maxSide">Ukuran sisi terpanjang</label>
+          <select id="maxSide">
+            <option value="0">Asli (tidak diperkecil)</option>
+            <option>4000</option><option>3000</option><option>2560</option><option>2048</option>
+            <option>1600</option><option>1440</option><option>1080</option>
+          </select>
+        </div>
+        <label class="chk"><input type="checkbox" id="sharpen" checked> <span>Pertajam halus setelah diperkecil, supaya detail anyaman dan serat kayu tetap jelas</span></label>
+      </div>
+      <div class="note" id="compNote"></div>
+      <button id="allBtn" disabled>Download semua foto</button>
+      <button class="ghost small" id="zipBtn" disabled style="justify-self:start">atau unduh sebagai satu file ZIP</button>
+      <div class="status" id="status"></div>
+      <div class="note">Tahan klik di atas foto untuk melihat aslinya. Slider berlaku untuk semua foto, tapi tiap foto tetap dihitung sendiri. Pratinjau memakai ukuran kecil supaya cepat. File yang diunduh diproses dari file asli resolusi penuh, lalu dikompres sesuai pilihan. Klik "cek ukuran" untuk melihat ukuran file hasil sebelum mengunduh. "Download semua foto" menyimpan tiap foto sebagai gambar terpisah; di artifact, setiap foto bisa meminta konfirmasi simpan.</div>
+    </div>
+
+    <div>
+      <div class="empty" id="empty">Belum ada foto. Tambahkan foto di panel kiri.</div>
+      <div class="grid" id="grid"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+/* ================= COLOR GRADING: WHITE NATURAL ================= */
+// sRGB <-> linear (koreksi dilakukan di ruang linear agar warna tetap alami)
+const TO_LIN = new Float32Array(256);
+for (let i = 0; i < 256; i++) { const c = i / 255; TO_LIN[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+function linTo8(l) {
+  if (l <= 0) return 0; if (l >= 1) return 255;
+  const c = l <= 0.0031308 ? 12.92 * l : 1.055 * Math.pow(l, 1 / 2.4) - 0.055;
+  return Math.round(c * 255);
+}
+
+// Cari titik putih referensi: rata-rata area paling terang (top ~4%) yang tidak terpotong (clipping).
+function analyzeWhite(data, w, h) {
+  const n = w * h, step = Math.max(1, Math.floor(n / 500000));
+  const hist = new Uint32Array(256);
+  for (let p = 0; p < n; p += step) {
+    const i = p * 4; if (data[i + 3] < 200) continue;
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    if (r > 252 || g > 252 || b > 252) continue;
+    hist[(r * 54 + g * 183 + b * 19) >> 8]++;
+  }
+  let total = 0; for (let i = 0; i < 256; i++) total += hist[i];
+  if (total < 50) return { ref: null, conf: 0, reason: 'Tidak ada area terang untuk acuan putih' };
+  let acc = 0, thr = 255;
+  for (; thr > 0; thr--) { acc += hist[thr]; if (acc >= total * 0.04) break; }
+  thr = Math.max(thr, 60); // area referensi harus cukup terang
+  let R = 0, G = 0, B = 0, cnt = 0;
+  for (let p = 0; p < n; p += step) {
+    const i = p * 4; if (data[i + 3] < 200) continue;
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    if (r > 252 || g > 252 || b > 252) continue;
+    if (((r * 54 + g * 183 + b * 19) >> 8) < thr) continue;
+    R += TO_LIN[r]; G += TO_LIN[g]; B += TO_LIN[b]; cnt++;
+  }
+  if (cnt < 20) return { ref: null, conf: 0, reason: 'Tidak ada area terang untuk acuan putih' };
+  const ref = [R / cnt, G / cnt, B / cnt];
+  return { ref, ...judgeRef(data, n, step, ref) };
+}
+
+/* ---- DETEKSI PINTAR: apakah area terang itu benar-benar "putih yang kena cahaya kuning"? ----
+   Tiga pemeriksaan, masing-masing skor 0..1:
+   1) Netral   : putih hangat (dinding/kain) hanya sedikit berwarna; kilap terracotta/kayu sangat berwarna.
+   2) Terang   : acuan harus cukup terang, bukan sekadar bagian "paling tidak gelap".
+   3) Luas     : dinding/latar putih menutupi area yang luas; kilap produk hanya titik kecil.  */
+const clamp01 = x => Math.max(0, Math.min(1, x));
+function judgeRef(data, n, step, ref) {
+  const r8 = ref.map(linTo8);
+  const mx = Math.max(...r8), mn = Math.min(...r8);
+  const sat = mx ? (mx - mn) / mx : 0;
+  const luma = (r8[0] * 54 + r8[1] * 183 + r8[2] * 19) >> 8;
+  const sNeutral = clamp01((0.50 - sat) / (0.50 - 0.30));   // sat ≤0.30 → 1 ; ≥0.50 → 0
+  const sBright  = clamp01((luma - 100) / (170 - 100));       // luma ≥170 → 1 ; ≤100 → 0
+
+  // Luas: berapa bagian gambar yang punya "warna" sama dengan acuan dan cukup terang
+  const rg = ref[0] / ref[1], bg = ref[2] / ref[1], minL = luma * 0.55;
+  let tot = 0, same = 0;
+  for (let p = 0; p < n; p += step) {
+    const i = p * 4; if (data[i + 3] < 200) continue;
+    tot++;
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    if (((r * 54 + g * 183 + b * 19) >> 8) < minL) continue;
+    const lg = TO_LIN[g] || 1e-4;
+    if (Math.abs(TO_LIN[r] / lg / rg - 1) < 0.12 && Math.abs(TO_LIN[b] / lg / bg - 1) < 0.15) same++;
+  }
+  const cover = tot ? same / tot : 0;
+  const sCover = clamp01((cover - 0.03) / (0.15 - 0.03));     // ≥15% gambar → 1 ; ≤3% → 0
+
+  const conf = sNeutral * sBright * (0.3 + 0.7 * sCover);
+  let reason = '';
+  if (sNeutral < 0.6) reason = 'Bagian terang terlalu berwarna, kemungkinan kilap produk, bukan putih';
+  else if (sBright < 0.6) reason = 'Gambar gelap, tidak ada putih yang jelas';
+  else if (sCover < 0.4) reason = 'Area putihnya sedikit sekali';
+  return { conf, reason, cover, sat };
+}
+
+function getGrade() {
+  return {
+    on: $('gradeOn').checked,
+    strength: +$('strength').value / 100,
+    temp: +$('temp').value,
+    tint: +$('tint').value,
+    expo: +$('expo').value,
+    fmt: $('fmt').value,
+    smart: $('smart').checked,
+    wood: +$('wood').value / 100
+  };
+}
+
+/* ---- KAYU: KUNING → COKELAT JATI (tanpa membuat kusam) ----
+   Seperti panel HSL Lightroom, tapi warna tidak dipudarkan ke abu-abu:
+   • Hue  : kuning/oranye-kuning ditarik ke arah cokelat-amber (±20°). Makin kuning, makin kuat ditarik.
+   • Sat  : hanya bagian yang benar-benar kuning (hue >30°) dikurangi sedikit; oranye/cokelat tetap kaya.
+   • Luma : nada kayu diperdalam sedikit, supaya terlihat solid dan mahal, bukan menyala.
+   Latar putih/abu (saturasi rendah) tidak tersentuh. */
+function woodAdjust(r, g, b, amt) {
+  const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+  const mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+  const dlt = mx - mn;
+  if (dlt < 10 || mx === 0) return null;
+  let s = dlt / mx, h;
+  if (mx === r) h = 60 * (((g - b) / dlt) % 6);
+  else if (mx === g) h = 60 * ((b - r) / dlt + 2);
+  else h = 60 * ((r - g) / dlt + 4);
+  if (h < 0) h += 360;
+  const d = Math.abs(h - 32);
+  if (d >= 28) return null;
+  const wh = 0.5 * (1 + Math.cos(Math.PI * d / 28));
+  const ws = Math.max(0, Math.min(1, (s - 0.10) / 0.18));
+  const w = amt * wh * ws;
+  if (w <= 0) return null;
+  let v = mx / 255;
+  h = h - (h - 22) * 0.5 * w;                                      // tarik ke cokelat-amber
+  const yellow = Math.max(0, Math.min(1, (h - 26) / 16));
+  const glow = Math.max(0, Math.min(1, (v - 0.55) / 0.35));        // bagian terang yang "menyala"
+  s = s * (1 - w * (0.22 * yellow + 0.20 * glow));                  // redam kuning & nyala; bayangan tetap kaya
+  v = v * (1 - 0.16 * w * Math.min(1, v / 0.35));                  // perdalam nada kayu
+  const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c;
+  let R, G, B;
+  if (h < 60) { R = c; G = x; B = 0; } else { R = x; G = c; B = 0; }
+  return [Math.round((R + m) * 255), Math.round((G + m) * 255), Math.round((B + m) * 255)];
+}
+
+/* ---- HIDUPKAN: kontras lembut (kurva S) + vibrance ----
+   Kurva S per kanal menambah kedalaman dan sedikit warna; putih jadi sedikit lebih bersih, hitam lebih pekat.
+   Vibrance hanya menaikkan warna yang masih lemah, dan tidak menyentuh latar netral. */
+function popLut(amt) {
+  const l = new Uint8ClampedArray(256), k = 0.32 * amt;
+  for (let i = 0; i < 256; i++) { const x = i / 255, sm = x * x * (3 - 2 * x); l[i] = Math.round(((1 - k) * x + k * sm) * 255); }
+  return l;
+}
+function vibrance(r, g, b, amt) {
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+  const s = mx ? (mx - mn) / mx : 0;
+  if (s < 0.07) return null;                                        // latar putih/abu tetap netral
+  const boost = 1 + 0.45 * amt * (1 - s) * Math.min(1, (s - 0.07) / 0.1);
+  const y = 0.299 * r + 0.587 * g + 0.114 * b;
+  return [y + (r - y) * boost, y + (g - y) * boost, y + (b - y) * boost];
+}
+
+function finishPixel(R, G, B, g, pl) {
+  if (g.wood > 0) { const o = woodAdjust(R, G, B, g.wood); if (o) { R = o[0]; G = o[1]; B = o[2]; } }
+  if (g.pop > 0) {
+    const o = vibrance(R, G, B, g.pop); if (o) { R = o[0]; G = o[1]; B = o[2]; }
+    R = pl[Math.max(0, Math.min(255, Math.round(R)))]; G = pl[Math.max(0, Math.min(255, Math.round(G)))]; B = pl[Math.max(0, Math.min(255, Math.round(B)))];
+  }
+  return [R, G, B];
+}
+
+// Kekuatan akhir untuk satu gambar = slider Kekuatan × keyakinan deteksi (kalau Deteksi pintar aktif)
+function effStrength(info, g) { return g.strength * (g.smart ? (info?.conf ?? 0) : (info?.ref ? 1 : 0)); }
+
+function computeGains(info, g) {
+  let gains = [1, 1, 1], lift = 1;
+  const ref = info && info.ref, s = effStrength(info, g);
+  if (ref && s > 0) {
+    const L = 0.2126 * ref[0] + 0.7152 * ref[1] + 0.0722 * ref[2];
+    gains = ref.map(c => Math.min(2.2, Math.max(0.5, L / Math.max(c, 1e-4))));
+    gains = gains.map(x => Math.pow(x, s));
+    // putih yang kusam dicerahkan otomatis hingga ±240 (maks +0,5 stop)
+    lift = Math.pow(Math.min(1.42, Math.max(1, 0.87 / L)), s);
+  }
+  const k = 0.0018;
+  gains[0] *= Math.exp(g.temp * k);           // suhu: + = lebih hangat
+  gains[2] *= Math.exp(-g.temp * k);
+  gains[1] *= Math.exp(-g.tint * k);          // tint: + = magenta
+  const ex = Math.pow(2, g.expo / 50);        // ±1 stop
+  // jaga kecerahan rata-rata tetap sama (kecuali slider kecerahan)
+  const lum = 0.2126 * gains[0] + 0.7152 * gains[1] + 0.0722 * gains[2];
+  return gains.map(x => x / lum * ex * lift);
+}
+
+
+
+/* ===== pengaturan dari slider (menimpa versi lama) ===== */
+function getGrade() {
+  return {
+    strength: +$('strength').value / 100, temp: +$('temp').value, tint: +$('tint').value,
+    expo: +$('expo').value, smart: $('smart').checked, wood: +$('wood').value / 100, pop: +$('pop').value / 100, fmt: $('fmt').value,
+    quality: +$('quality').value / 100, maxSide: +$('maxSide').value, sharpen: $('sharpen').checked
+  };
+}
+
+/* ===== terapkan grading ke ImageData ===== */
+function applyGrade(src, dst, info, g) {
+  const gains = computeGains(info, g);
+  const [lr, lg, lb] = gains.map(gn => { const l = new Uint8ClampedArray(256); for (let i = 0; i < 256; i++) l[i] = linTo8(TO_LIN[i] * gn); return l; });
+  const pl = popLut(g.pop), any = g.wood > 0 || g.pop > 0;
+  for (let i = 0; i < dst.length; i += 4) {
+    let R = lr[src[i]], G = lg[src[i + 1]], B = lb[src[i + 2]];
+    if (any) { const o = finishPixel(R, G, B, g, pl); R = o[0]; G = o[1]; B = o[2]; }
+    dst[i] = R; dst[i + 1] = G; dst[i + 2] = B; dst[i + 3] = src[i + 3];
+  }
+}
+
+/* ===== simpan file =====
+   Di artifact Claude, unduhan lewat fitur resmi "downloads" (muncul konfirmasi simpan).
+   Kalau file HTML dibuka langsung dari komputer, pakai link unduh biasa. */
+let dlApi;
+async function getDownloads() {
+  if (dlApi) return dlApi;
+  if (!(window.claude && window.claude.use)) return null;   // belum siap / dibuka di luar Claude
+  try { dlApi = await window.claude.use('downloads'); } catch (e) { dlApi = null; }
+  return dlApi;
+}
+async function saveFile(blob, name, quiet) {
+  const api = await getDownloads();
+  if (api) {
+    try { await api.save({ filename: name, data: blob }); if (!quiet) setStatus(`Tersimpan: ${name}`); return ''; }
+    catch (e) {
+      const c = (e && e.code) || 'error';
+      if (quiet) return c;
+      if (c === 'declined') setStatus('Penyimpanan dibatalkan.');
+      else if (c === 'rate_limited') setStatus('Masih ada konfirmasi simpan yang terbuka. Tunggu sebentar lalu coba lagi.');
+      else if (c === 'too_large') setStatus('File terlalu besar. Coba preset kompres yang lebih kecil.');
+      else if (c === 'host_unavailable') setStatus('Aplikasi ini tidak bisa menyimpan file. Buka artifact di browser komputer.');
+      else setStatus('Tidak bisa menyimpan di tampilan ini (' + c + ').');
+      return c;
+    }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  if (!quiet) setStatus(`Selesai: ${name}`); return '';
+}
+getDownloads();
+
+/* ===== daftar foto ===== */
+let items = [];
+const PREVIEW_MAX = 900;
+
+const drop = $('drop');
+['dragover','dragenter'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(e => drop.addEventListener(e, () => drop.classList.remove('over')));
+drop.addEventListener('drop', ev => { ev.preventDefault(); addFiles(ev.dataTransfer.files); });
+$('file').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+
+async function addFiles(list) {
+  const files = [...list].filter(f => /^image\/(jpeg|png|webp)$/.test(f.type) || /\.(jpe?g|png|webp)$/i.test(f.name));
+  if (!files.length) { setStatus('Format belum didukung. Gunakan JPG, PNG, atau WebP.'); return; }
+  for (let k = 0; k < files.length; k++) {
+    const f = files[k];
+    setStatus(`Membaca ${k + 1}/${files.length}: ${f.name}`);
+    try {
+      const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' });
+      const sc = Math.min(1, PREVIEW_MAX / Math.max(bmp.width, bmp.height));
+      const pw = Math.max(1, Math.round(bmp.width * sc)), ph = Math.max(1, Math.round(bmp.height * sc));
+      const pc = document.createElement('canvas'); pc.width = pw; pc.height = ph;
+      const pctx = pc.getContext('2d', { willReadFrequently: true });
+      pctx.drawImage(bmp, 0, 0, pw, ph);
+      const pid = pctx.getImageData(0, 0, pw, ph);
+      // analisis putih dari data yang cukup besar (maks 1600 px) agar akurat tapi tetap cepat
+      const ac = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+      const aw = Math.round(bmp.width * ac), ah = Math.round(bmp.height * ac);
+      const tmp = document.createElement('canvas'); tmp.width = aw; tmp.height = ah;
+      const tctx = tmp.getContext('2d', { willReadFrequently: true }); tctx.drawImage(bmp, 0, 0, aw, ah);
+      const info = analyzeWhite(tctx.getImageData(0, 0, aw, ah).data, aw, ah);
+      const W = bmp.width, H = bmp.height;
+      bmp.close && bmp.close();
+      const it = { file: f, name: f.name, w: W, h: H, info, pc, pctx, psrc: pid.data.slice(), pid };
+      it.el = makeCard(it);
+      items.push(it);
+      $('grid').appendChild(it.el);
+      renderPreview(it, getGrade());
+    } catch (err) { console.error(err); setStatus(`Gagal membaca ${f.name}`); }
+  }
+  $('empty').hidden = items.length > 0; $('zipBtn').disabled = $('allBtn').disabled = !items.length;
+  setStatus(`${items.length} foto siap.`);
+}
+function setStatus(t) { $('status').textContent = t; }
+
+function makeCard(it) {
+  const el = document.createElement('div'); el.className = 'item';
+  el.innerHTML = `
+    <div class="thumb"><span class="badge">tahan = asli</span></div>
+    <div class="meta">
+      <b>${it.name.replace(/</g, '&lt;')}</b>
+      <div>${it.w} × ${it.h} px</div>
+      <div class="tagbox"></div>
+      <div class="note reason"></div>
+      <div class="size"></div>
+      <div class="links"><a class="dl">⬇ Download hasil</a><a class="chkSize" style="font-weight:500">cek ukuran</a><a class="x">hapus</a></div>
+    </div>`;
+  el.querySelector('.thumb').prepend(it.pc);
+  const t = el.querySelector('.thumb');
+  const showOrig = e => { e.preventDefault(); it.pid.data.set(it.psrc); it.pctx.putImageData(it.pid, 0, 0); };
+  const showGrade = () => renderPreview(it, getGrade());
+  t.addEventListener('mousedown', showOrig); t.addEventListener('touchstart', showOrig, { passive: false });
+  ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(ev => t.addEventListener(ev, e => { if (e.type !== 'mouseleave' || e.buttons) showGrade(); }));
+  el.querySelector('.dl').addEventListener('click', async () => {
+    setStatus(`Memproses resolusi penuh: ${it.name}…`);
+    const { blob, name } = await fullRes(it, getGrade());
+    showSize(it, blob);
+    await saveFile(blob, name);
+  });
+  el.querySelector('.chkSize').addEventListener('click', async () => {
+    el.querySelector('.size').textContent = 'menghitung…';
+    const { blob } = await fullRes(it, getGrade());
+    showSize(it, blob);
+  });
+  el.querySelector('.x').addEventListener('click', () => {
+    items = items.filter(x => x !== it); el.remove();
+    $('empty').hidden = items.length > 0; $('zipBtn').disabled = $('allBtn').disabled = !items.length;
+  });
+  return el;
+}
+
+function renderPreview(it, g) {
+  applyGrade(it.psrc, it.pid.data, it.info, g);
+  it.pctx.putImageData(it.pid, 0, 0);
+  const info = it.info, el = it.el;
+  let tag, reason = '';
+  if (!info || !info.ref) { tag = '<span class="tag n">Tanpa koreksi putih otomatis</span>'; reason = info ? info.reason : ''; }
+  else if (!g.smart) tag = '<span class="tag g">White natural (penuh)</span>';
+  else {
+    const pct = Math.round(info.conf * 100);
+    if (info.conf >= 0.75) tag = `<span class="tag g">Netral otomatis · ${pct}%</span>`;
+    else if (info.conf >= 0.3) { tag = `<span class="tag y">Koreksi ringan · ${pct}%</span>`; reason = info.reason; }
+    else { tag = `<span class="tag n">Koreksi minimal · ${pct}%</span>`; reason = info.reason; }
+  }
+  el.querySelector('.tagbox').innerHTML = tag;
+  el.querySelector('.reason').textContent = reason ? reason + '. Koreksi putih dikurangi agar warna produk aman.' : '';
+}
+
+const fmtSize = b => { const kb = b / 1024; return kb >= 1024 ? (kb / 1024).toFixed(2) + ' MB' : Math.round(kb) + ' KB'; };
+function showSize(it, blob, w, h) {
+  const pct = Math.round((1 - blob.size / it.file.size) * 100);
+  it.el.querySelector('.size').textContent =
+    `Asli ${fmtSize(it.file.size)} → hasil ${fmtSize(blob.size)}` + (pct > 0 ? ` (−${pct}%)` : '') + (it.lastDim ? ` · ${it.lastDim}` : '');
+}
+
+function outType(it, g) {
+  const isPng = /png$/i.test(it.file.type) || /\.png$/i.test(it.name);
+  const isWebp = /webp$/i.test(it.file.type) || /\.webp$/i.test(it.name);
+  let f = g.fmt;
+  if (f === 'same') f = isPng ? 'png' : isWebp ? 'webp' : 'jpg';
+  return f === 'png' ? { mime: 'image/png', ext: 'png' } : f === 'webp' ? { mime: 'image/webp', ext: 'webp' } : { mime: 'image/jpeg', ext: 'jpg' };
+}
+
+// Perkecil bertahap (½ demi ½) agar halus dan tidak bergerigi
+function resizeHQ(src, tw, th) {
+  let cur = src, cw = src.width, ch = src.height;
+  while (cw / 2 >= tw && ch / 2 >= th) {
+    const nw = Math.round(cw / 2), nh = Math.round(ch / 2);
+    const c = document.createElement('canvas'); c.width = nw; c.height = nh;
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    x.drawImage(cur, 0, 0, nw, nh);
+    if (cur !== src && cur.width) cur.width = 0;
+    cur = c; cw = nw; ch = nh;
+  }
+  const c = document.createElement('canvas'); c.width = tw; c.height = th;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  x.drawImage(cur, 0, 0, tw, th);
+  if (cur !== src && cur.width) cur.width = 0;
+  return c;
+}
+
+// Unsharp mask halus (radius kecil) untuk mengembalikan ketajaman setelah diperkecil
+function sharpen(d, w, h, amount) {
+  const n = w * h, tmp = new Uint8ClampedArray(d.length), blur = new Uint8ClampedArray(d.length);
+  for (let y = 0; y < h; y++) {           // blur horizontal [1 2 1]
+    const row = y * w;
+    for (let x = 0; x < w; x++) {
+      const i = (row + x) * 4, l = (row + (x > 0 ? x - 1 : x)) * 4, r = (row + (x < w - 1 ? x + 1 : x)) * 4;
+      tmp[i] = (d[l] + 2 * d[i] + d[r]) >> 2; tmp[i+1] = (d[l+1] + 2 * d[i+1] + d[r+1]) >> 2; tmp[i+2] = (d[l+2] + 2 * d[i+2] + d[r+2]) >> 2;
+    }
+  }
+  for (let y = 0; y < h; y++) {           // blur vertikal [1 2 1]
+    const u = (y > 0 ? y - 1 : y) * w, m = y * w, dn = (y < h - 1 ? y + 1 : y) * w;
+    for (let x = 0; x < w; x++) {
+      const i = (m + x) * 4, a = (u + x) * 4, b = (dn + x) * 4;
+      blur[i] = (tmp[a] + 2 * tmp[i] + tmp[b]) >> 2; blur[i+1] = (tmp[a+1] + 2 * tmp[i+1] + tmp[b+1]) >> 2; blur[i+2] = (tmp[a+2] + 2 * tmp[i+2] + tmp[b+2]) >> 2;
+    }
+  }
+  for (let i = 0; i < n * 4; i += 4) {
+    for (let k = 0; k < 3; k++) {
+      const diff = d[i + k] - blur[i + k];
+      if (diff > 2 || diff < -2) d[i + k] = d[i + k] + amount * diff;   // ambang kecil: noise tidak ikut dipertajam
+    }
+  }
+}
+
+async function fullRes(it, g) {
+  const bmp = await createImageBitmap(it.file, { imageOrientation: 'from-image' });
+  const { mime, ext } = outType(it, g);
+  let tw = bmp.width, th = bmp.height;
+  const resized = g.maxSide > 0 && Math.max(tw, th) > g.maxSide;
+  if (resized) { const k = g.maxSide / Math.max(tw, th); tw = Math.round(tw * k); th = Math.round(th * k); }
+
+  let c;
+  if (resized) {
+    c = resizeHQ(bmp, tw, th);
+  } else {
+    c = document.createElement('canvas'); c.width = tw; c.height = th;
+    c.getContext('2d', { willReadFrequently: true }).drawImage(bmp, 0, 0);
+  }
+  bmp.close && bmp.close();
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  const id = ctx.getImageData(0, 0, tw, th);
+  const src = id.data.slice();
+  applyGrade(src, id.data, it.info, g);
+  if (resized && g.sharpen) sharpen(id.data, tw, th, 0.45);
+  if (mime === 'image/jpeg') {            // JPEG tidak punya transparansi: tumpuk di atas putih
+    for (let i = 0; i < id.data.length; i += 4) {
+      const a = id.data[i + 3];
+      if (a < 255) { const f = a / 255; for (let k = 0; k < 3; k++) id.data[i + k] = id.data[i + k] * f + 255 * (1 - f); id.data[i + 3] = 255; }
+    }
+  }
+  ctx.putImageData(id, 0, 0);
+  const blob = await new Promise(r => c.toBlob(r, mime, mime === 'image/png' ? undefined : g.quality));
+  c.width = c.height = 0;
+  it.lastDim = `${tw} × ${th} px`;
+  return { blob, name: it.name.replace(/\.[^.]+$/, '') + '_white.' + ext };
+}
+
+/* ===== preset kompres ===== */
+const PRESETS = {
+  none:     { fmt: 'same', quality: 100, maxSide: 0 },
+  balanced: { fmt: 'jpg',  quality: 90,  maxSide: 3000 },
+  web:      { fmt: 'webp', quality: 86,  maxSide: 2048 },
+  ig:       { fmt: 'jpg',  quality: 92,  maxSide: 1440 },
+  small:    { fmt: 'jpg',  quality: 82,  maxSide: 1600 }
+};
+const NOTES = {
+  none: 'File keluar dengan kualitas maksimal (JPEG 100%). Ukurannya paling besar.',
+  balanced: 'JPEG 90% dengan sisi terpanjang 3000 px. File biasanya 70–85% lebih kecil, dan perbedaannya tidak terlihat mata, bahkan saat di-zoom.',
+  web: 'WebP 86% dengan sisi terpanjang 2048 px. Sangat ringan untuk website, dan Shopify mendukung WebP.',
+  ig: 'JPEG 92% dengan sisi terpanjang 1440 px. Instagram tetap mengompres ulang, jadi ukuran ini membuat hasil di IG paling tajam.',
+  small: 'JPEG 82% dengan sisi terpanjang 1600 px. Cocok untuk dikirim lewat WhatsApp atau email.',
+  custom: 'Atur sendiri. Kualitas 85–92 biasanya sudah tidak bisa dibedakan dari aslinya.'
+};
+function applyPreset() {
+  const v = $('preset').value, p = PRESETS[v];
+  if (p) { $('fmt').value = p.fmt; $('quality').value = p.quality; $('vQuality').textContent = p.quality; $('maxSide').value = String(p.maxSide); }
+  $('compBox').style.display = v === 'custom' ? 'grid' : 'none';
+  $('compNote').textContent = NOTES[v];
+  syncQuality();
+}
+function syncQuality() { $('quality').disabled = $('fmt').value === 'png'; }
+$('preset').addEventListener('change', () => { applyPreset(); clearSizes(); });
+['fmt', 'maxSide', 'sharpen'].forEach(id => $(id).addEventListener('change', () => { syncQuality(); clearSizes(); }));
+$('quality').addEventListener('input', e => { $('vQuality').textContent = e.target.value; clearSizes(); });
+function clearSizes() { items.forEach(it => { it.el.querySelector('.size').textContent = ''; }); }
+
+/* ===== slider: update pratinjau langsung ===== */
+let raf = 0;
+function refreshAll() { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { const g = getGrade(); items.forEach(it => renderPreview(it, g)); }); }
+[['strength','vStrength',v => v + '%'], ['wood','vWood',v => v], ['pop','vPop',v => v], ['temp','vTemp',v => v], ['tint','vTint',v => v], ['expo','vExpo',v => v]]
+  .forEach(([id, out, f]) => $(id).addEventListener('input', e => { $(out).textContent = f(e.target.value); refreshAll(); }));
+$('smart').addEventListener('change', refreshAll);
+$('resetBtn').addEventListener('click', () => {
+  [['strength',100,'100%'],['wood',60,'60'],['pop',30,'30'],['temp',0,'0'],['tint',0,'0'],['expo',0,'0']].forEach(([id, v, t]) => {
+    $(id).value = v; $('v' + id[0].toUpperCase() + id.slice(1)).textContent = t; });
+  refreshAll();
+});
+
+$('preset').value = 'balanced'; applyPreset();
+
+/* ===== Download semua: gambar satu per satu (bukan ZIP) ===== */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let batchRunning = false, batchStop = false;
+$('allBtn').addEventListener('click', async () => {
+  if (batchRunning) { batchStop = true; $('allBtn').textContent = 'Menghentikan…'; return; }
+  if (!items.length) return;
+  batchRunning = true; batchStop = false;
+  $('allBtn').textContent = 'Hentikan'; $('zipBtn').disabled = true;
+  const g = getGrade(), list = items.slice(), used = new Set();
+  let saved = 0, skipped = 0, failed = '';
+  for (let i = 0; i < list.length && !batchStop; i++) {
+    const it = list[i];
+    setStatus(`Foto ${i + 1}/${list.length}: memproses ${it.name}…`);
+    const { blob, name } = await fullRes(it, g);
+    showSize(it, blob);
+    let n = name, k = 2; while (used.has(n)) n = name.replace(/(\.\w+)$/, `-${k++}$1`); used.add(n);
+    if (batchStop) break;
+    setStatus(`Foto ${i + 1}/${list.length}: menyimpan ${n}…`);
+    let err = await saveFile(blob, n, true), tries = 0;
+    while (err === 'rate_limited' && tries++ < 8 && !batchStop) { await sleep(1500); err = await saveFile(blob, n, true); }
+    if (!err) saved++;
+    else if (err === 'declined') skipped++;
+    else { failed = err; break; }
+    await sleep(250);   // jeda kecil agar browser tidak menolak unduhan beruntun
+  }
+  batchRunning = false; $('allBtn').textContent = 'Download semua foto'; $('zipBtn').disabled = !items.length;
+  let msg = `${saved} foto tersimpan`;
+  if (skipped) msg += `, ${skipped} dilewati`;
+  if (batchStop) msg += ' (dihentikan)';
+  if (failed === 'host_unavailable') msg += '. Aplikasi ini tidak bisa menyimpan file; buka artifact di browser komputer.';
+  else if (failed) msg += `. Berhenti karena: ${failed}.`;
+  setStatus(msg + '.');
+});
+
+/* ===== ZIP resolusi penuh ===== */
+$('zipBtn').addEventListener('click', async () => {
+  if (!items.length) return;
+  $('zipBtn').disabled = true;
+  const zip = new JSZip(), g = getGrade(), used = new Set(); let totalIn = 0, totalOut = 0;
+  for (let i = 0; i < items.length; i++) {
+    setStatus(`Resolusi penuh ${i + 1}/${items.length}: ${items[i].name}`);
+    let { blob, name } = await fullRes(items[i], g);
+    showSize(items[i], blob); totalIn += items[i].file.size; totalOut += blob.size;
+    let n = name, k = 2; while (used.has(n)) n = name.replace(/(\.\w+)$/, `-${k++}$1`); used.add(n);
+    zip.file(n, blob);
+  }
+  setStatus('Membuat ZIP…');
+  const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
+  const err = await saveFile(blob, 'foto_white_natural.zip');
+  $('zipBtn').disabled = false;
+  if (!err) setStatus(`ZIP disimpan: ${items.length} foto · ${fmtSize(totalIn)} → ${fmtSize(totalOut)}`);
+});
+</script>
+</body>
+</html>
